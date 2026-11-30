@@ -118,14 +118,16 @@ async function fetchMaki(): Promise<HoroscopeItem> {
 
   const title = $('h1').first().text().trim() || '真木あかりの「今週の運勢」（ふたご座）';
 
-  const container = $('article, main').first().length ? $('article, main').first() : $.root();
-  const nodes = container.find('h2, h3, h4, p').toArray();
+  const hasArticleOrMain = $('article, main').length > 0;
+  const nodes = hasArticleOrMain
+    ? $('article h2, article h3, article h4, article p, main h2, main h3, main h4, main p').toArray()
+    : $('h2, h3, h4, p').toArray();
 
   let capturing = false;
   const extractedLines: string[] = [];
 
   for (const el of nodes) {
-    const tagName = el.tagName.toLowerCase();
+    const tagName = 'tagName' in el && typeof el.tagName === 'string' ? el.tagName.toLowerCase() : '';
     const text = $(el).text().replace(/\s+/g, ' ').trim();
     if (!text) continue;
 
