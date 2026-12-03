@@ -25,3 +25,44 @@ export async function GET(request: Request) {
     );
   }
 }
+
+async function sendLineNotification(dashboardUrl: string) {
+  const token = process.env.LINE_CHANNEL_ACCESS_TOKEN;
+  const userId = process.env.LINE_USER_ID;
+
+  if (!token || !userId) {
+    return;
+  }
+
+  const messageText = [
+    '今週のふたご座占いが更新されました（毎週月曜 12:30）。',
+    'こちらから確認できます：',
+    dashboardUrl,
+  ].join('\n');
+
+  const res = await fetch('https://api.line.me/v2/bot/message/push', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      to: userId,
+      messages: [
+        {
+          type: 'text',
+          text: messageText,
+        },
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    const errorBody = await res.text();
+    throw new Error(`LINE push failed: ${res.status} ${errorBody}`);
+  }
+}
+
+const dashboardUrl =
+  process.env.DASHBOARD_URL || 'https://gemini-horoscope-i6nw.vercel.app';
+await sendLineNotification(dashboardUrl);
