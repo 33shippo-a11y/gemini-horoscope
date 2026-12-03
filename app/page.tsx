@@ -1,8 +1,6 @@
 import { kv } from '@vercel/kv';
 import { HoroscopeData, scrapeAllHoroscopes } from '@/lib/scraper';
 
-export const dynamic = 'force-dynamic';
-
 export default async function HomePage() {
   const hasKv = Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
   let data: HoroscopeData | null = null;
