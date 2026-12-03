@@ -28,29 +28,49 @@ function getThisMondayStr(): string {
 
 async function fetchShiitake(): Promise<HoroscopeItem> {
   const mondayStr = getThisMondayStr();
-  const url = `https://shiitakeuranai.jp/weekly-horoscope/${mondayStr}/gemini/`;
+  const prevMonday = new Date(`${mondayStr}T00:00:00+09:00`);
+  prevMonday.setDate(prevMonday.getDate() - 7);
+  const prevMondayStr = prevMonday.toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' });
 
-  const res = await fetch(url, { next: { revalidate: 0 } });
-  if (!res.ok) throw new Error(`Shiitake fetch failed: ${res.status}`);
-  const html = await res.text();
-  const $ = cheerio.load(html);
+  const candidateUrls = [
+    `https://shiitakeuranai.jp/weekly-horoscope/${mondayStr}/gemini/`,
+    `https://shiitakeuranai.jp/weekly-horoscope/${prevMondayStr}/gemini/`,
+  ];
 
-  const title = $('h1').first().text().trim() || `${mondayStr}週のしいたけ占い（双子座）`;
-  const paragraphs: string[] = [];
-  $('article p, main p').each((_, el) => {
-    const text = $(el).text().trim();
-    if (text && text.length > 20) {
-      paragraphs.push(text);
-    }
-  });
-
-  return {
-    title,
-    url,
-    content: paragraphs.join('\n\n') || '本文を取得できませんでした。リンクから直接ご確認ください。',
+  const headers = {
+    'User-Agent':
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language': 'ja,en-US;q=0.9,en;q=0.8',
   };
-}
 
+  for (const url of candidateUrls) {
+    const res = await fetch(url, { headers, cache: 'no-store' });
+    if (!res.ok) continue;
+
+    const html = await res.text();
+    const $ = cheerio.load(html);
+    const title = $('h1').first().text().trim() || `${mondayStr}週のしいたけ占い（双子座）`;
+    const paragraphs: string[] = [];
+
+    $('article p, main p, .article-body p, .entry-content p').each((_, el) => {
+      const text = $(el).text().replace(/\s+/g, ' ').trim();
+      if (text && text.length > 20) {
+        paragraphs.push(text);
+      }
+    });
+
+    if (paragraphs.length > 0) {
+      return {
+        title,
+        url,
+        content: paragraphs.join('\n\n'),
+      };
+    }
+  }
+
+  throw new Error('Shiitake fetch failed for candidate URLs');
+}
 async function fetchBrutus(): Promise<HoroscopeItem> {
   const tagUrl = 'https://brutus.jp/tag/gemini/';
   const tagRes = await fetch(tagUrl, { next: { revalidate: 0 } });
