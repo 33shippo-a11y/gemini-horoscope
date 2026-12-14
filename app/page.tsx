@@ -1,3 +1,6 @@
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 import { kv } from '@vercel/kv';
 import { HoroscopeData, scrapeAllHoroscopes } from '@/lib/scraper';
 
